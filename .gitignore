@@ -1,0 +1,15 @@
+# secrets and tokens — never commit these
+config/credentials.json
+config/token.json
+.env
+
+# generated drafts from local runs
+examples/drafts/*
+!examples/drafts/.gitkeep
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.DS_Store

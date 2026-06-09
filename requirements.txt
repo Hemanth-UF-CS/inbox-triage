@@ -1,0 +1,6 @@
+anthropic>=0.40
+pyyaml>=6.0
+# Only needed for the --gmail backend; the local backend runs without these.
+google-api-python-client>=2.0
+google-auth-httplib2>=0.2
+google-auth-oauthlib>=1.2
