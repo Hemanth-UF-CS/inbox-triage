@@ -13,7 +13,9 @@ Both expose the same two methods: fetch() and save_draft().
 import base64
 import email
 import os
-from email.mime.text import MIMEText
+import re
+from email.message import EmailMessage
+from email.policy import SMTP
 
 from .categories import ROUTING
 from .models import Email
@@ -63,9 +65,8 @@ class LocalBackend:
 class GmailBackend:
     """Real Gmail. Reads unread mail, files a draft, never sends.
 
-    Auth is the standard Google OAuth dance. We ask for gmail.modify so we
-    can create drafts and mark threads read; we do NOT ask for send scope,
-    which is the whole safety story — the credential literally cannot send.
+    The gmail.modify token can send mail. This backend only creates drafts
+    and labels messages. Review and sending happen in Gmail.
     """
 
     SCOPES = ["https://www.googleapis.com/auth/gmail.modify"]
@@ -94,14 +95,25 @@ class GmailBackend:
         return out
 
     def save_draft(self, triaged):
-        mime = MIMEText(triaged.reply)
-        mime["To"] = triaged.email.sender
-        mime["Subject"] = f"Re: {triaged.email.subject}"
-        raw = base64.urlsafe_b64encode(mime.as_bytes()).decode()
+        source = triaged.email
+        mime = EmailMessage(policy=SMTP)
+        mime["To"] = source.sender
+        mime["Subject"] = (
+            source.subject if source.subject.lower().startswith("re:") else f"Re: {source.subject}"
+        )
+        mime.set_content(triaged.reply)
 
+        parent_ids = _message_ids(source.message_id)
+        if source.thread_id and len(parent_ids) == 1:
+            parent = parent_ids[0]
+            references = [ref for ref in _message_ids(source.references) if ref != parent]
+            mime["In-Reply-To"] = parent
+            mime["References"] = " ".join([*references, parent])
+
+        raw = base64.urlsafe_b64encode(mime.as_bytes()).decode()
         body = {"message": {"raw": raw}}
-        if triaged.email.thread_id:
-            body["message"]["threadId"] = triaged.email.thread_id
+        if mime["In-Reply-To"]:
+            body["message"]["threadId"] = source.thread_id
 
         draft = (
             self.service.users()
@@ -140,6 +152,10 @@ class GmailBackend:
         return created["id"]
 
 
+def _message_ids(value):
+    return re.findall(r"<[^<>@\s]+@[^<>@\s]+>", value or "")
+
+
 def _from_gmail(message):
     headers = {h["name"].lower(): h["value"] for h in message["payload"]["headers"]}
     return Email(
@@ -147,7 +163,9 @@ def _from_gmail(message):
         thread_id=message.get("threadId"),
         sender=headers.get("from", "unknown"),
         subject=headers.get("subject", "(no subject)"),
-        body=_gmail_body(message["payload"]),
+        body=_gmail_body(message["payload"]) or message.get("snippet", ""),
+        message_id=headers.get("message-id"),
+        references=headers.get("references"),
     )
 
 
@@ -161,12 +179,11 @@ def _gmail_body(payload):
         found = _gmail_body(part)
         if found:
             return found
-    # Fall back to the snippet Gmail gives us if there's no plain part.
     return ""
 
 
 def _decode(data):
-    return base64.urlsafe_b64decode(data.encode()).decode("utf-8", "replace")
+    return base64.urlsafe_b64decode(data.ljust(len(data) + (-len(data) % 4), "=")).decode("utf-8", "replace")
 
 
 def _body_of(msg):

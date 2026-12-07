@@ -15,6 +15,8 @@ class Email:
     subject: str
     body: str
     thread_id: Optional[str] = None
+    message_id: Optional[str] = None
+    references: Optional[str] = None
 
     def short(self, limit=600):
         """Trim the body for prompting. Most of these emails are a
