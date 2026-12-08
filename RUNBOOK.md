@@ -54,15 +54,15 @@ info. You can edit it in any text editor.
 ## If something breaks
 
 - **"command not found" / Python errors:** the person who set this up
-  needs to check the install. Run `python -m pytest tests/` — if those
-  pass, the code is fine and it's a credentials or network issue.
+  needs to check the install. Run `python -m pytest tests/` — those
+  tests cover offline behavior. Also check credentials and connectivity.
 - **"Nothing to triage":** there's no unread mail. That's normal.
 - **A draft looks wrong or made something up:** don't send it. Note what
   it got wrong and, if it's a fact, add the correct version to
   `config/org.yaml` so it stops happening.
 
-## What it can never do
+## Gmail access and review
 
-It cannot send email. The access it was given only allows creating drafts.
-Even if something went wrong, the worst case is a bad draft sitting in your
-Drafts folder waiting for you — never an email going out on its own.
+Review drafts in Gmail before sending. The Gmail OAuth token has sending
+permission, so keep `config/token.json` private and revoke access in your
+Google account if you suspect the token was disclosed.

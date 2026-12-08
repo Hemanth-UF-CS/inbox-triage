@@ -54,10 +54,11 @@ Open the files in `examples/drafts/` to read the drafts.
    python run.py --gmail
    ```
 
-   First run opens a browser to grant access. The tool asks for the
-   `gmail.modify` scope only — it can create drafts and add labels, but it
-   **cannot send mail**. That's the safety guarantee, enforced by the
-   permission itself.
+   First run opens a browser to grant access. The
+   [`gmail.modify` scope](https://developers.google.com/workspace/gmail/api/auth/scopes)
+   grants Gmail read, compose, and send access. The application's Gmail
+   backend creates drafts and adds labels. A person reviews and sends
+   drafts in Gmail. Keep the cached OAuth token private.
 
 Drafts show up in the Gmail Drafts folder. Incoming mail gets a
 `Triage/Volunteers`, `Triage/Donations`, etc. label so the right person
